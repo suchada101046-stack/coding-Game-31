@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Race Kids</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+height:100vh;
+overflow:hidden;
+background:linear-gradient(
+to bottom,
+#87CEEB 0%,
+#CBEFFF 55%,
+#98FB98 55%,
+#6FD96F 100%
+);
+}
+
+/* เมฆ */
+
+.cloud{
+position:absolute;
+font-size:60px;
+animation:cloudMove 25s linear infinite;
+}
+
+@keyframes cloudMove{
+from{left:-10%;}
+to{left:110%;}
+}
+
+/* ผีเสื้อ */
+
+.butterfly{
+position:absolute;
+font-size:35px;
+animation:fly 5s ease-in-out infinite;
+}
+
+@keyframes fly{
+50%{
+transform:translateY(-20px);
+}
+}
+
+/* กล่องคะแนน */
+
+.teamBox{
+position:absolute;
+top:10px;
+width:220px;
+background:white;
+border-radius:20px;
+padding:10px;
+text-align:center;
+box-shadow:0 0 10px rgba(0,0,0,.2);
+}
+
+#rabbitBox{
+left:10px;
+}
+
+#frogBox{
+right:10px;
+}
+
+/* ปราสาท */
+
+#castle{
+position:absolute;
+left:50%;
+top:160px;
+transform:translateX(-50%);
+font-size:90px;
+}
+
+/* เส้นทาง */
+
+.track{
+position:absolute;
+top:250px;
+height:20px;
+border-radius:30px;
+}
+
+#leftTrack{
+left:40px;
+width:42%;
+background:linear-gradient(
+90deg,
+#FFB6C1,
+#FFD700,
+#98FB98,
+#87CEFA,
+#DDA0DD
+);
+}
+
+#rightTrack{
+right:40px;
+width:42%;
+background:linear-gradient(
+90deg,
+#DDA0DD,
+#87CEFA,
+#98FB98,
+#FFD700,
+#FFB6C1
+);
+}
+
+/* ตัวละคร */
+
+.runner{
+position:absolute;
+top:180px;
+font-size:60px;
+transition:.4s;
+animation:bounce 1s infinite;
+}
+
+@keyframes bounce{
+50%{
+transform:translateY(-8px);
+}
+}
+
+#rabbit{
+left:20px;
+}
+
+#frog{
+right:20px;
+}
+
+/* โจทย์ */
+
+.quizBox{
+position:absolute;
+bottom:20px;
+width:42%;
+background:white;
+border-radius:20px;
+padding:15px;
+text-align:center;
+box-shadow:0 0 15px rgba(0,0,0,.15);
+}
+
+#rabbitQuiz{
+left:10px;
+}
+
+#frogQuiz{
+right:10px;
+}
+
+.question{
+font-size:34px;
+font-weight:bold;
+margin-bottom:10px;
+}
+
+.choice{
+display:inline-block;
+background:#FFD966;
+padding:10px 20px;
+margin:5px;
+border-radius:15px;
+cursor:pointer;
+font-size:24px;
+font-weight:bold;
+transition:.2s;
+}
+
+.choice:hover{
+transform:scale(1.1);
+}
+
+/* ผู้ชนะ */
+
+#winnerScreen{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,.7);
+color:white;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+font-size:50px;
+z-index:999;
+}
+
+#playAgain{
+margin-top:20px;
+padding:15px 25px;
+font-size:24px;
+border:none;
+border-radius:15px;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="cloud" style="top:20px;">☁️</div>
+<div class="cloud" style="top:90px;animation-delay:-10s;">☁️</div>
+
+<div class="butterfly" style="left:20%;top:120px;">🦋</div>
+<div class="butterfly" style="left:70%;top:170px;animation-delay:-2s;">🦋</div>
+
+<div style="position:absolute;bottom:10px;width:100%;text-align:center;font-size:30px;">
+🌸 🌼 🌷 🌻 🌸 🌼 🌷 🌻
+</div>
+
+<div id="rabbitBox" class="teamBox">
+<h2>🐰 Rabbit Stars</h2>
+⭐ <span id="rabbitScore">0</span>
+</div>
+
+<div id="frogBox" class="teamBox">
+<h2>🐸 Frog Heroes</h2>
+⭐ <span id="frogScore">0</span>
+</div>
+
+<div id="castle">🏰</div>
+
+<div id="leftTrack" class="track"></div>
+<div id="rightTrack" class="track"></div>
+
+<div id="rabbit" class="runner">🐰</div>
+<div id="frog" class="runner">🐸</div>
+
+<div id="rabbitQuiz" class="quizBox">
+<div id="rabbitQuestion" class="question"></div>
+<div id="rabbitChoices"></div>
+</div>
+
+<div id="frogQuiz" class="quizBox">
+<div id="frogQuestion" class="question"></div>
+<div id="frogChoices"></div>
+</div>
+
+<div id="winnerScreen">
+<div id="winnerText"></div>
+<button id="playAgain" onclick="location.reload()">
+🔄 เล่นใหม่
+</button>
+</div>
+
+<script>
+let rabbitScore = 0;
+let frogScore = 0;
+
+let rabbitAnswer = 0;
+let frogAnswer = 0;
+
+const WIN_SCORE = 10;
+
+function generateQuestions(){
+
+const operator =
+Math.random() < 0.5 ? "+" : "-";
+
+createQuestion(
+"rabbitQuestion",
+"rabbitChoices",
+1,
+operator
+);
+
+createQuestion(
+"frogQuestion",
+"frogChoices",
+2,
+operator
+);
+}
+
+function createQuestion(
+questionId,
+choicesId,
+side,
+operator
+){
+
+let a,b,answer;
+
+if(operator === "+"){
+a = Math.floor(Math.random()*9)+1;
+b = Math.floor(Math.random()*9)+1;
+answer = a+b;
+}
+else{
+a = Math.floor(Math.random()*9)+1;
+b = Math.floor(Math.random()*a);
+answer = a-b;
+}
+
+if(side===1){
+rabbitAnswer=answer;
+}else{
+frogAnswer=answer;
+}
+
+document.getElementById(questionId)
+.innerHTML =
+`${a} ${operator} ${b} = ?`;
+
+let choices=[answer];
+
+while(choices.length<3){
+
+let wrong =
+answer +
+Math.floor(Math.random()*5)-2;
+
+if(
+wrong>=0 &&
+!choices.includes(wrong)
+){
+choices.push(wrong);
+}
+}
+
+choices.sort(()=>Math.random()-0.5);
+
+document.getElementById(
+choicesId
+).innerHTML =
+choices.map(c=>
+`<div class="choice"
+onclick="answerQuestion(${side},${c})">
+${c}
+</div>`
+).join('');
+}
+
+function answerQuestion(side,value){
+
+if(side===1){
+
+if(value===rabbitAnswer){
+
+rabbitScore++;
+
+document.getElementById(
+"rabbitScore"
+).textContent=rabbitScore;
+
+document.getElementById(
+"rabbit"
+).style.left =
+(20 + rabbitScore*35)+"px";
+
+if(rabbitScore>=WIN_SCORE){
+showWinner(
+"🏆 Rabbit Stars ชนะ!"
+);
+return;
+}
+}
+}
+else{
+
+if(value===frogAnswer){
+
+frogScore++;
+
+document.getElementById(
+"frogScore"
+).textContent=frogScore;
+
+document.getElementById(
+"frog"
+).style.right =
+(20 + frogScore*35)+"px";
+
+if(frogScore>=WIN_SCORE){
+showWinner(
+"🏆 Frog Heroes ชนะ!"
+);
+return;
+}
+}
+}
+
+generateQuestions();
+}
+
+function showWinner(text){
+
+document.getElementById(
+"winnerText"
+).innerHTML =
+text + "<br>🎆🎆🎆";
+
+document.getElementById(
+"winnerScreen"
+).style.display =
+"flex";
+}
+
+generateQuestions();
+</script>
+
+</body>
+</html>
